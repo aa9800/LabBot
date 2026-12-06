@@ -2,6 +2,26 @@
 
 **Raspberry Pi 5 (Raspbot) + NVIDIA Isaac Sim 기반 엣지 Physical AI 전환 프로젝트**
 
+## English summary
+
+LabKeeper is an autonomous lab-security and inventory robot system for biotech labs that handle hazardous materials. It combines a Raspberry Pi 5 robot (Raspbot) with a digital twin of the lab built in NVIDIA Isaac Sim, so an administrator can manage item loans and stock and watch for night-time safety and security events from a web console.
+
+**Key features**
+- Edge Physical AI: the robot itself runs perception and safety decisions on the Pi 5, without depending on a PC inference server during operation.
+- One unified YOLO11 nano model (10 lab item classes plus person), converted to NCNN and measured on the device (about 25.6 FPS inference at 320 input, 2 threads; AI is set to 10 FPS for thermal headroom).
+- Automatic AI actions default to Shadow Mode until verified in a real lab; the person class is still bootstrap-level and is not used for auto-tracking or alarms.
+- Web console with robot control, item management and an SVG top-down map that maps Isaac Sim coordinates 1:1.
+- Direct low-latency video from the robot (`:8080`) to the web, bypassing a PC inference server.
+
+**Tech stack** — Raspberry Pi 5, Python (`run_real.py`, `ai_vision/`), YOLO11 + NCNN, NVIDIA Isaac Sim, Supabase (DB), web frontend (`web/`).
+
+**Quick start** — See the Korean setup section below.
+
+**Team project** — Team project; my contribution: TODO(role).
+
+_한국어 설명은 아래에 있습니다._
+
+
 LabKeeper는 위험물이 많은 생명공학 연구실의 **물품 대여/재고 관리**와 **야간 안전/방범 감시**를 돕는 지능형 자율주행 로봇 시스템입니다. 실물 로봇과 디지털 트윈(가상 실험실)을 연동하여 관리자가 웹에서 연구실 상황을 실시간으로 직관적으로 통제할 수 있습니다.
 
 ## 📂 저장소 구조
