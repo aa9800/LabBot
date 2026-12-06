@@ -15,9 +15,14 @@ LabKeeper is an autonomous lab-security and inventory robot system for biotech l
 
 **Tech stack** — Raspberry Pi 5, Python (`run_real.py`, `ai_vision/`), YOLO11 + NCNN, NVIDIA Isaac Sim, Supabase (DB), web frontend (`web/`).
 
-**Quick start** — See the Korean setup section below.
+**Quick start** — the robot runs as a systemd service on the Raspberry Pi 5 (see `robot-sim/README.md`). To open the web console from a PC on the same network, copy `web/js/config.example.js` to `web/js/config.js`, fill in your Supabase URL and anon key, then:
+```sh
+cd web
+python -m http.server 3000
+```
+and open http://localhost:3000.
 
-**Team project** — Team project; my contribution: TODO(role).
+**Team project** — I led the project end to end: planning, robot software on the Pi, edge AI vision, the Isaac Sim digital twin and the web console architecture. A teammate contributed web console features (item management, rentals and returns, restock alerts, chatbot, UI design).
 
 _한국어 설명은 아래에 있습니다._
 
@@ -62,8 +67,7 @@ LabKeeper/
 | `docs/ARCHITECTURE_PHYSICAL_AI.md` | 목표 Physical AI 아키텍처 참고 문서 |
 | `docs/labbot_schema.sql` | Supabase DB 세팅 스키마 파일 |
 | `robot-sim/README.md` | 로봇 실행 방법 가이드 |
-| `AGENTS.md` | AI 에이전트 작업 가이드 및 규칙 |
 
 ## 🚀 시작하기
 
-로봇 실행 방법은 `robot-sim/README.md`를 참고해 주세요. 웹 UI는 `web/` 폴더를 로컬 서버로 띄워 확인하실 수 있습니다.
+로봇 실행 방법은 `robot-sim/README.md`를 참고해 주세요. 웹 UI는 `web/js/config.example.js`를 `web/js/config.js`로 복사해 Supabase 주소와 anon key를 채운 뒤, `web/` 폴더에서 `python -m http.server 3000`을 실행하고 `http://localhost:3000`으로 접속해 확인하실 수 있습니다.
