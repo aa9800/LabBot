@@ -22,7 +22,7 @@ python -m http.server 3000
 ```
 and open http://localhost:3000.
 
-**Team project** — I led the project end to end: planning, robot software on the Pi, edge AI vision, the Isaac Sim digital twin and the web console architecture. A teammate contributed web console features (item management, rentals and returns, restock alerts, chatbot, UI design).
+**Team project** — Team project of two. I built the robot software on the Raspberry Pi, the edge AI vision, the Isaac Sim digital twin, the virtual lab, the admin and safety features, and the Supabase backend. A teammate built the first version of the web frontend (rentals, inventory, chatbot and notification UI).
 
 **Screenshots** (web console served locally without a database connection, so live inventory and robot status are empty)
 
