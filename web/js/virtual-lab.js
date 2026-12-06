@@ -38,8 +38,8 @@
     { location: "기기실-2", code: "EQ-2", kind: "equipment", min: [-6.85, 11.55], max: [-2.55, 13.85], anchor: [-4.72, 12.0] },
     { location: "세포배양실", code: "CELL", kind: "cell", min: [-6.85, 13.95], max: [-2.55, 15.85], anchor: [-4.72, 14.35] },
     { location: "소모품보관실", code: "CON", kind: "storage", min: [2.55, 9.4], max: [6.85, 11.45], anchor: [4.72, 9.82] },
-    { location: "냉장보관실", code: "4C", kind: "cold", min: [2.55, 11.55], max: [4.35, 13.85], anchor: [3.42, 11.85] },
-    { location: "냉동보관실", code: "-80C", kind: "frozen", min: [4.35, 11.55], max: [6.85, 13.85], anchor: [4.95, 13.6] },
+    { location: "냉장보관실", code: "4C", kind: "cold", min: [2.55, 11.55], max: [4.35, 13.85], anchor: [3.42, 11.75] },
+    { location: "냉동보관실", code: "-80C", kind: "frozen", min: [4.35, 11.55], max: [6.85, 13.85], anchor: [4.95, 13.75] },
     { location: "시약보관실", code: "REAG", kind: "reagent", min: [-2.4, 13.95], max: [6.85, 15.85], anchor: [0.2, 14.35] }
   ];
   const LOCATION_META = {

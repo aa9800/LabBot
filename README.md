@@ -4,27 +4,27 @@ LabKeeper is an autonomous lab-security and inventory robot system for biotech l
 
 ## Key facts
 
-- Edge Physical AI: the robot runs perception and safety decisions on the Pi 5 and does not depend on a PC inference server during operation.
+- Edge Physical AI: the robot runs perception and safety decisions on the Pi 5, so driving, detection and safety stops do not depend on a PC inference server.
 - One unified YOLO11 nano model (10 lab item classes plus person), converted to NCNN and measured on the device: about 25.6 FPS pure inference at 320 input with 2 threads. AI is set to 10 FPS for thermal headroom while the raw video stays at about 32 FPS.
 - Automatic AI actions default to Shadow Mode until verified in a real lab. The person class is still bootstrap-level and is not used for auto-tracking or alarms.
 - Ultrasonic stop and safety priorities run before AI and are kept separate from network or inference delays.
 - Web console with robot control, item management and an SVG top-down map that maps Isaac Sim coordinates 1:1.
-- Direct low-latency video from the robot (`:8080`) to the web, with no PC inference server in between.
+- Video, AI stream, telemetry and robot commands go straight between the web and the robot's `:8080` API. One call still goes to a PC server on `:8081`: the AI checkout check on My Page (`verifyCheckoutItem` in `web/js/robot-console-data.js`, `/checkout/verify`). If that server is unreachable, the loan still goes through the QR and database (RPC) checks.
 - Supabase for the database, auth and row-level security, plus Edge Functions for the chatbot and damage-report assessment.
 
 **Tech stack:** Raspberry Pi 5, Python (`run_real.py`, `ai_vision/`), YOLO11 + NCNN, NVIDIA Isaac Sim (USD), Supabase (Postgres, Auth, Edge Functions), static HTML/CSS/JS web console (`web/`).
 
 ## Screenshots
 
-These were captured from the real web console served locally. The database was a local mock of the Supabase API filled with **sample data** from the repo's seed files (`docs/labbot_seed_items*.sql`), so stock numbers are sample values and the robot is offline ("ISAAC 연결 대기").
+These were captured from the real web console served locally. The database was a local mock of the Supabase API filled with **sample data** from the repo's seed files (`docs/labbot_seed_items*.sql`). Stock numbers are sample values, badges such as "SUPABASE LIVE" refer to that local mock, and the robot is offline ("ISAAC 연결 대기").
 
-| Digital twin (Isaac Sim top view, 1:1) | Admin inventory dashboard |
+| Digital twin (Isaac Sim top view, 1:1), sample data | Admin inventory dashboard, sample data |
 |---|---|
 | ![Digital twin top view with a freezer item selected, sample data](docs/screenshots/digital-twin-map.png) | ![Admin dashboard with item table and status counters, sample data](docs/screenshots/admin-inventory.png) |
-| Storage locations from the Isaac Sim USD scene drawn at true scale. Selecting an item shows its stock, expiry, shelf code, Isaac coordinates, robot stop pose and USD prim path. | Stock, loans, damage reports, safety events, audits, inquiries and users in one page. Low-stock and expired counts are computed from quantity and expiry date. |
-| **Item catalog** | **Home** |
+| Storage zones and fixtures from the Isaac Sim USD scene, drawn to scale in HTML/CSS with an SVG route overlay. Selecting an item shows its stock, expiry, shelf code, Isaac coordinates, robot stop pose and USD prim path. An item without its own mapped location, like this one, shows the centre and USD path of its storage zone. Local mock with sample data. | Stock, loans, damage reports, safety events, audits, inquiries and users in one page. The low-stock counter counts low-stock and out-of-stock items; expiry shows as a status badge on each item. Local mock with sample data. |
+| **Item catalog, sample data** | **Home** |
 | ![Item catalog with category filters, sample data](docs/screenshots/items-catalog.png) | ![Home page with the borrow and return guide](docs/screenshots/web-console-home.png) |
-| Search and filter by location and type (equipment, reagent, consumable, PPE, safety). Each item can be reserved or located on the twin. | Borrow and return flow: reserve an item, follow the robot, confirm with a QR scan. |
+| Search and filter by location and type (equipment, reagent, consumable, PPE, safety). Each item can be reserved or located on the twin. Local mock with sample data. | Borrow and return flow: reserve an item, follow the robot, confirm with a QR scan. Served from the same local mock. |
 
 ## Quick start
 
@@ -33,14 +33,21 @@ The robot runs as a systemd service on the Raspberry Pi 5. See [`robot-sim/READM
 To open the web console from a PC:
 
 1. Copy `web/js/config.example.js` to `web/js/config.js` and fill in your Supabase project URL and anon key. `config.js` is git-ignored.
-2. Set up the database with [`docs/labbot_schema.sql`](docs/labbot_schema.sql), then the seed files [`docs/labbot_seed_items.sql`](docs/labbot_seed_items.sql) and [`docs/labbot_seed_items_v3_grad_expansion.sql`](docs/labbot_seed_items_v3_grad_expansion.sql).
-3. Serve the static files and open http://localhost:3000:
+2. On a fresh Supabase project, run [`docs/labbot_schema.sql`](docs/labbot_schema.sql), then the QR permission migration [`docs/migrations/2026-08-31_qr_visible_to_borrower.sql`](docs/migrations/2026-08-31_qr_visible_to_borrower.sql). Without it, normal users cannot see the QR of the item they reserved.
+3. Optional sample items: [`docs/labbot_seed_items.sql`](docs/labbot_seed_items.sql), then [`docs/labbot_seed_items_v3_grad_expansion.sql`](docs/labbot_seed_items_v3_grad_expansion.sql). **Use them only on a fresh demo database.** The first file runs `delete from items where id not in (select distinct item_id from loans)`, which deletes every existing item that has no loan.
+4. Sign up in the web console, then make your account an admin in the SQL editor (new accounts start as `user`, and the admin pages and RLS policies check `profiles.role`):
+
+```sql
+update profiles set role = 'admin' where id = '<your auth user id>';
+```
+
+5. Serve the static files and open http://localhost:3000:
 
 ```sh
 python -m http.server 3000 -d web
 ```
 
-Without a Supabase connection the pages still load, but inventory and robot status stay empty.
+Without a Supabase connection the static home page still loads, but pages that need the database (catalog, admin, My Page) cannot load their data. The digital twin still draws the Isaac map and polls robot status from `:8080/telemetry` on the host that served the page.
 
 ## Team
 
@@ -69,7 +76,7 @@ LabKeeper/
 
 ### 핵심 아키텍처: 엣지 Physical AI
 
-이 프로젝트는 운영 중 PC AI 서버에 의존하지 않고, **로봇(Raspberry Pi 5)이 현장에서 직접 보고 판단하며 안전하게 움직이는 Physical AI 아키텍처**를 사용합니다. 통합 YOLO11 NCNN 모델, 카메라 프레임 공유, 임무·야간경비 엔진과 `:8080` API가 Pi에서 동작하며, 웹의 운영 경로는 PC `:8081`을 사용하지 않습니다. 자동 AI 행동은 실제 연구실 검증 전까지 Shadow Mode가 기본입니다.
+이 프로젝트는 운영 중 PC AI 서버에 의존하지 않고, **로봇(Raspberry Pi 5)이 현장에서 직접 보고 판단하며 안전하게 움직이는 Physical AI 아키텍처**를 사용합니다. 통합 YOLO11 NCNN 모델, 카메라 프레임 공유, 임무·야간경비 엔진과 `:8080` API가 Pi에서 동작하며, 웹의 영상·텔레메트리·로봇 명령은 로봇 `:8080`과 직접 주고받습니다. 남은 PC `:8081` 호출은 마이페이지의 AI 대여 확인(`/checkout/verify`) 하나이며, 이 서버에 연결할 수 없어도 QR·DB(RPC) 검증으로 대여는 계속 진행됩니다. 자동 AI 행동은 실제 연구실 검증 전까지 Shadow Mode가 기본입니다.
 
 1. **지능형 메인 제어 (`run_real.py`)**
    - 로봇 내부에서 자율 주행 제어와 AI 비전 판단을 통합 수행합니다.
@@ -95,7 +102,13 @@ LabKeeper/
 
 ### 시작하기
 
-로봇 실행 방법은 [`robot-sim/README.md`](robot-sim/README.md)를 참고해 주세요. 웹 콘솔은 `web/js/config.example.js`를 `web/js/config.js`로 복사해 Supabase 주소와 anon key를 채운 뒤, 저장소 루트에서 `python -m http.server 3000 -d web`을 실행하고 http://localhost:3000 으로 접속하면 됩니다.
+로봇 실행 방법은 [`robot-sim/README.md`](robot-sim/README.md)를 참고해 주세요. 웹 콘솔은 다음 순서로 준비합니다.
+
+1. `web/js/config.example.js`를 `web/js/config.js`로 복사해 Supabase 주소와 anon key를 채웁니다.
+2. 새 Supabase 프로젝트에 `docs/labbot_schema.sql`을 실행하고, 이어서 QR 권한 마이그레이션 `docs/migrations/2026-08-31_qr_visible_to_borrower.sql`을 실행합니다. 이것이 없으면 일반 사용자가 자기가 예약한 물품의 QR을 볼 수 없습니다.
+3. 샘플 물품 시드(`docs/labbot_seed_items.sql`, `docs/labbot_seed_items_v3_grad_expansion.sql`)는 **새 데모 DB에서만** 실행합니다. 첫 파일은 대여 이력이 없는 기존 물품을 모두 삭제합니다.
+4. 웹에서 가입한 뒤 SQL 편집기에서 `profiles.role`을 `admin`으로 바꿔야 관리자 화면을 쓸 수 있습니다.
+5. 저장소 루트에서 `python -m http.server 3000 -d web`을 실행하고 http://localhost:3000 으로 접속합니다.
 
 ### 팀 구성
 
