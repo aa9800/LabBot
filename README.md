@@ -24,6 +24,12 @@ and open http://localhost:3000.
 
 **Team project** — I led the project end to end: planning, robot software on the Pi, edge AI vision, the Isaac Sim digital twin and the web console architecture. A teammate contributed web console features (item management, rentals and returns, restock alerts, chatbot, UI design).
 
+**Screenshots** (web console served locally without a database connection, so live inventory and robot status are empty)
+
+| Web console | Digital twin map (Isaac Sim coordinates, 1:1) |
+|---|---|
+| ![LabBot web console home](docs/screenshots/web-console-home.png) | ![Digital twin top view](docs/screenshots/digital-twin-map.png) |
+
 _한국어 설명은 아래에 있습니다._
 
 
