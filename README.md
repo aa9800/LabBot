@@ -18,20 +18,20 @@ LabKeeper is an autonomous lab-security and inventory robot system for biotech l
 | Digital Twin (Isaac Sim Top View, 1:1) — Sample Data | Admin Inventory Dashboard — Sample Data |
 | :---: | :---: |
 | ![Digital twin top view with a freezer item selected, sample data](docs/screenshots/digital-twin-map.png) | ![Admin dashboard with item table and status counters, sample data](docs/screenshots/admin-inventory.png) |
-| Storage zones and fixtures from the Isaac Sim USD scene, drawn to scale in HTML/CSS with an SVG route overlay. Selecting an item displays its stock, expiry, shelf code, Isaac coordinates, robot stop pose, and USD prim path (unmapped items fall back to their storage zone center and USD path). | Stock, loans, damage reports, safety events, audits, inquiries, and users in a single view. The low-stock counter combines low-stock and out-of-stock items; expiry is shown as a status badge per item. |
+| Storage zones and fixtures from the Isaac Sim USD scene, drawn to scale in HTML/CSS with an SVG route overlay. Selecting an item displays its stock, expiry, shelf code, Isaac coordinates, robot stop pose, and USD prim path. Because the selected `DNA ladder` has no individual mapped position, it falls back to the center coordinates and USD path (`/World/East/Freezer_80C_1`) of its freezer storage zone (`LAB-F01`). | Stock, loans, damage reports, safety events, audits, inquiries, and users in a single view. The low-stock counter combines low-stock and out-of-stock items; expiry is shown as a status badge per item. |
 
 | Item Catalog — Sample Data | Home (Borrow & Return Guide) — Local Mock |
 | :---: | :---: |
 | ![Item catalog with category filters, sample data](docs/screenshots/items-catalog.png) | ![Home page with the borrow and return guide](docs/screenshots/web-console-home.png) |
-| Search and filter by location and category (equipment, reagent, consumable, PPE, safety). Each item can be reserved or located directly on the digital twin. | End-to-end borrow and return flow: reserve an item, follow the robot, and confirm with a QR scan. |
+| Search and filter by location and category (equipment, reagent, consumable, PPE, safety). Each item can be reserved or located directly on the digital twin. | Guided borrow and return flows: for borrowing, reserve an item, start pickup on My Page, and confirm with a QR scan; for returns, start a return from an active loan and re-scan the QR to restock. The robot guides to the shelf or return point when able to move, and QR confirmation still proceeds if the robot cannot move. |
 
 ---
 
 ## Highlights & Architecture
 
 - **Edge Physical AI**: Driving, detection, and safety stops run directly on the Raspberry Pi 5 without relying on a PC inference server during operation.
-- **On-Device Unified Vision**: One YOLO11 nano model (10 lab item classes + `person`) converted to NCNN. Measured on Pi 5 at **~25.6 FPS** pure inference (`320` input, `2` threads); AI inference is capped at **10 FPS** for thermal headroom while raw video stays at **~32 FPS**.
-- **Safety-First Control**: Ultrasonic obstacle stops and safety priorities execute ahead of AI and are decoupled from network or inference latency.
+- **On-Device Unified Vision**: Runs YOLO11 nano converted to NCNN directly on Pi 5. The current default model (`lab_guardian_unified90_ncnn`) unifies 90 classes (80 COCO classes + 10 lab item classes) at `416` input size (`416×320`). An earlier 11-class baseline (10 lab item classes + `person`) measured **~25.6 FPS** pure inference on Pi 5 (`320` input, `2` threads). The default systemd service sets the active inference target to **10 FPS** (`LABKEEPER_AI_TARGET_FPS=10`, dropping to a **3 FPS** idle default target) for thermal headroom while raw video stays at **~32 FPS**.
+- **Safety-First Control**: Ultrasonic obstacle stops and safety priorities execute ahead of AI and are decoupled from network or inference latency; automatic person tracking is only enabled after separate safety verification.
 - **Direct Web-to-Robot API (`:8080`)**: Raw video, AI stream, telemetry, and robot commands travel directly between the web console and the robot's `:8080` API.
 - **1:1 Digital Twin**: The web console renders an HTML/CSS + SVG top-down map aligned 1:1 with NVIDIA Isaac Sim coordinates.
 - **Supabase Backend**: Handles database, authentication, and row-level security (RLS), with Edge Functions for the chatbot and damage-report assessment.
@@ -85,7 +85,7 @@ LabBot/
 ## Limitations & Current Status
 
 - **Shadow Mode by default**: Automatic AI actions remain in Shadow Mode until verified in a real laboratory environment.
-- **Bootstrap-level `person` class**: The `person` detection class is still at a bootstrap data level and is not used for automatic tracking or alarms.
+- **Bootstrap-level `person` class**: The `person` detection class is still at a bootstrap data level; automatic person tracking and alarms remain disabled and require separate safety verification before activation.
 - **One remaining PC `:8081` call**: AI checkout verification on My Page (`verifyCheckoutItem` in [`web/js/robot-console-data.js`](web/js/robot-console-data.js), `/checkout/verify`) still calls a PC server on `:8081`. If that server is unreachable, loans still proceed through QR and database (RPC) checks.
 - **Mock data in screenshots**: Screenshots were captured using a local mock of the Supabase API with sample seed data; `SUPABASE LIVE` indicates the local mock rather than a live backend connection, and the robot is offline (`ISAAC 연결 대기`).
 
@@ -113,20 +113,21 @@ LabBot/
 
 **Raspberry Pi 5 (Raspbot) + NVIDIA Isaac Sim 기반 엣지 Physical AI 연구실 자율 방범·물품 관리 로봇**
 
-LabKeeper는 위험물을 다루는 생명공학 연구실의 **물품 대여/재고 관리**와 **야간 안전/방범 감시**를 지원하는 자율주행 로봇 시스템입니다. 실물 로봇(Raspberry Pi 5)에서 비전 추론과 안전 판단을 직접 수행하고, NVIDIA Isaac Sim 1:1 디지털 트윈과 웹 콘솔로 연구실 상태를 한눈에 관리합니다.
+LabKeeper는 위험물을 다루는 생명공학 연구실의 **물품 대여/재고 관리**와 **야간 안전/방범 감시**를 지원하는 자율주행 로봇 시스템입니다. 실물 로봇(Raspberry Pi 5)에서 비전 추론과 안전 판단을 직접 수행하고, NVIDIA Isaac Sim 1:1 디지털 트윈과 웹 콘솔을 연동해 관리자가 웹에서 연구실 상황을 실시간으로 관제·통제할 수 있습니다.
 
 ### 핵심 아키텍처 및 성능
 
 1. **로봇 내장형 통합 제어 (`robot-sim/run_real.py`)**
-   - 운영 중 PC AI 서버에 의존하지 않고 Raspberry Pi 5가 직접 보고 판단합니다.
-   - 초음파 장애물 정지와 안전 우선순위를 AI보다 먼저 적용하며, 네트워크·추론 지연과 분리했습니다.
+   - 운영 중 PC AI 서버에 의존하지 않고 Raspberry Pi 5가 직접 보고 판단하며, 카메라 프레임 공유(`FrameBroker`), 임무·야간경비 엔진, `:8080` API를 Pi에서 함께 실행합니다.
+   - 초음파 장애물 정지와 안전 우선순위를 AI보다 먼저 적용해 네트워크·추론 지연과 분리하며, 사람 자동 추적은 별도 안전 검증 이후에만 적용합니다.
 2. **경량 엣지 AI 비전 (YOLO11 nano + NCNN)**
-   - 연구실 물품 10종과 사람을 하나의 YOLO11 nano 모델로 통합해 **NCNN으로 변환·실기기 측정**했습니다.
+   - 현재 기본 배포 모델(`lab_guardian_unified90_ncnn`)은 COCO 80종과 연구실 물품 10종을 통합한 **90클래스 NCNN 모델**이며 입력 크기 설정값은 `416`(`416×320`)입니다.
+   - 이전 11클래스 통합 모델(연구실 물품 10종 + 사람)의 **Pi 5 실측 성능**은 `320` 입력·`2` threads 기준 순수 추론 **약 25.6 FPS**였습니다.
    - RTX 5070 PC는 학습·변환에 사용하고, Pi 운영 런타임에는 무거운 학습 프레임워크를 넣지 않는 것을 원칙으로 합니다.
-   - **Pi 5 실측 성능**: `320` 입력·`2` threads 기준 순수 추론 **약 25.6 FPS**. 지속 운용 열 여유를 위해 AI는 **10 FPS**로 설정하며, 원본 영상은 **약 32 FPS**를 유지합니다.
+   - 지속 운용 열 여유를 위해 기본 서비스(`labkeeper-robot.service`)의 활성 시 추론 목표는 **10 FPS**(`LABKEEPER_AI_TARGET_FPS=10`), 대기 중 기본 목표는 **3 FPS**로 조절하며, 원본 영상은 **약 32 FPS**를 유지합니다.
 3. **디지털 트윈과 저지연 웹 관제 (`web/`)**
    - 영상, AI 스트림, 텔레메트리, 로봇 명령을 PC 추론 서버 없이 로봇 `:8080` API와 직접 주고받습니다.
-   - NVIDIA Isaac Sim 실제 좌표를 웹 HTML/CSS + SVG 탑다운 맵에 1:1로 매핑합니다.
+   - NVIDIA Isaac Sim 실제 좌표를 웹 HTML/CSS + SVG 탑다운 맵에 1:1로 매핑하여 디지털 트윈에서 로봇의 위치와 연구실 상태를 한눈에 확인합니다.
 
 ### 기술 스택
 
@@ -154,7 +155,7 @@ LabKeeper는 위험물을 다루는 생명공학 연구실의 **물품 대여/�
 ### 현재 한계 및 주의사항
 
 - **Shadow Mode 기본 적용**: 자동 AI 행동은 실제 연구실 검증 전까지 Shadow Mode로 유지됩니다.
-- **사람 클래스 부트스트랩 수준**: 사람 탐지 클래스는 초기 부트스트랩 데이터 수준이므로 자동 추적이나 경보 구동에 사용하지 않습니다.
+- **사람 클래스 부트스트랩 수준**: 사람 탐지 클래스는 초기 부트스트랩 데이터 수준이므로 자동 추적과 경보 구동은 비활성화되어 있으며, 사람 자동 추적은 별도 안전 검증 이후에만 활성화합니다.
 - **PC `:8081` 잔여 호출 1건**: 마이페이지의 AI 대여 확인(`verifyCheckoutItem`, `/checkout/verify`)은 PC `:8081` 서버를 호출합니다. 서버에 연결할 수 없어도 QR·DB(RPC) 검증으로 대여는 정상 진행됩니다.
 - **스크린샷 안내**: 상단 스크린샷은 로컬 mock Supabase API에 샘플 시드 데이터를 넣어 촬영했습니다. 화면에 보이는 `SUPABASE LIVE` 배지는 실제 Supabase 연결이 아니라 로컬 mock 기준이며, 로봇은 오프라인(`ISAAC 연결 대기`) 상태입니다.
 
