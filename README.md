@@ -4,7 +4,9 @@
 ![YOLO11 NCNN](https://img.shields.io/badge/Vision-YOLO11%20%2B%20NCNN-0A66C2?style=flat-square)
 ![NVIDIA Isaac Sim](https://img.shields.io/badge/Digital%20Twin-NVIDIA%20Isaac%20Sim-76B900?style=flat-square)
 
-LabKeeper is an autonomous lab-security and inventory robot system for biotech labs handling hazardous materials. A Raspberry Pi 5 robot (Raspbot) runs perception and safety decisions on-device, paired with a 1:1 NVIDIA Isaac Sim digital twin and a web console for loans, stock tracking, and night-time monitoring.
+LabKeeper is a lab-security and inventory robot for biotech labs handling hazardous materials, built twice: a Raspberry Pi 5 robot (Raspbot) that runs perception and safety decisions on-device, and the same robot in an NVIDIA Isaac Sim model of a lab. One web console handles loans, stock and night-time monitoring, and can switch its controls between the real robot and Isaac Sim.
+
+**Simulation at a glance** ([`robot-sim/isaac_project/`](robot-sim/isaac_project/)): a 14 × 26 m lab generated as a USD scene from Python ([`build_lab_asset.py`](robot-sim/isaac_project/build_lab_asset.py)), a skid-steer robot using the measured wheel diameter and track width, and a headless patrol test over a 23-point route ([`isaac_patrol_route_test.py`](robot-sim/isaac_project/isaac_patrol_route_test.py)).
 
 [한국어 설명으로 이동](#한국어-설명)
 
@@ -94,6 +96,7 @@ LabBot/
 2-person team project:
 - **My role**: Raspberry Pi robot software, edge AI vision, NVIDIA Isaac Sim digital twin, virtual lab, admin and safety features, and Supabase backend.
 - **Teammate**: First version of the web frontend (rentals, inventory, chatbot, and notification UI).
+- **AI tools**: AI coding tools (Claude) helped write the code; the commits record it as co-author.
 
 ## Documentation
 
