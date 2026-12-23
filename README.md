@@ -6,7 +6,11 @@
 
 LabKeeper is a lab-security and inventory robot for biotech labs handling hazardous materials, built twice: a Raspberry Pi 5 robot (Raspbot) that runs perception and safety decisions on-device, and the same robot in an NVIDIA Isaac Sim model of a lab. One web console handles loans, stock and night-time monitoring, and can switch its controls between the real robot and Isaac Sim.
 
-**Simulation at a glance** ([`robot-sim/isaac_project/`](robot-sim/isaac_project/)): a 14 × 26 m lab generated as a USD scene from Python ([`build_lab_asset.py`](robot-sim/isaac_project/build_lab_asset.py)), a skid-steer robot using the measured wheel diameter and track width, and a headless patrol test over a 23-point route ([`isaac_patrol_route_test.py`](robot-sim/isaac_project/isaac_patrol_route_test.py)).
+**Simulation at a glance** ([`robot-sim/isaac_project/`](robot-sim/isaac_project/)): a 14 × 26 m lab generated as a USD scene from Python ([`build_lab_asset.py`](robot-sim/isaac_project/build_lab_asset.py)), a skid-steer robot using the measured wheel diameter and track width, and a headless patrol test over a 23-point route ([`isaac_patrol_route_test.py`](robot-sim/isaac_project/isaac_patrol_route_test.py)). On 2026-12-22 one simulated lap ended 0.161 m from its start ([measurement](docs/measurements/2026-12-22-isaac-patrol.md)). The simulated robot is kinematic, so wheel slip and friction are not simulated.
+
+| The robot in the Isaac Sim lab | Recorded path of one patrol lap |
+| :---: | :---: |
+| ![Isaac Sim render of the robot on the lab floor](docs/screenshots/isaac-sim-robot.jpg) | ![Top view of the lab with the recorded patrol path in green](docs/screenshots/isaac-sim-patrol-lap.jpg) |
 
 [한국어 설명으로 이동](#한국어-설명)
 
@@ -15,7 +19,7 @@ LabKeeper is a lab-security and inventory robot for biotech labs handling hazard
 ## Screenshots
 
 > [!NOTE]
-> All screenshots below were captured from the real web console served locally against a **local mock of the Supabase API** populated with **sample data** from [`docs/labbot_seed_items.sql`](docs/labbot_seed_items.sql) and [`docs/labbot_seed_items_v3_grad_expansion.sql`](docs/labbot_seed_items_v3_grad_expansion.sql). Stock counts are sample values, badges such as `SUPABASE LIVE` reflect that local mock (not a live Supabase connection), and the robot is offline (`ISAAC 연결 대기`).
+> All web console screenshots below were captured from the real web console served locally against a **local mock of the Supabase API** populated with **sample data** from [`docs/labbot_seed_items.sql`](docs/labbot_seed_items.sql) and [`docs/labbot_seed_items_v3_grad_expansion.sql`](docs/labbot_seed_items_v3_grad_expansion.sql). Stock counts are sample values, badges such as `SUPABASE LIVE` reflect that local mock (not a live Supabase connection), and the robot is offline (`ISAAC 연결 대기`).
 
 | Digital Twin (Isaac Sim Top View, 1:1) — Sample Data | Admin Inventory Dashboard — Sample Data |
 | :---: | :---: |
@@ -167,6 +171,7 @@ LabKeeper는 위험물을 다루는 생명공학 연구실의 **물품 대여/�
 2인 팀 프로젝트입니다.
 - **본인 담당**: 라즈베리파이 로봇 소프트웨어, 엣지 AI 비전, Isaac Sim 디지털 트윈, 가상 실험실, 관리자·안전 기능, Supabase 백엔드
 - **팀원 담당**: 웹 프론트엔드 첫 버전(대여, 재고, 챗봇, 알림 화면)
+- **AI 도구**: 코드 작성에 AI 코딩 도구(Claude)의 도움을 받았으며, 커밋에 공동 작성자로 기록되어 있습니다.
 
 ### 핵심 문서
 
